@@ -1,5 +1,11 @@
 const paths: Record<string, string> = {
   snow: '<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4.2 10.5l4.1-1.1-1.1-4.1m9.6 13.4-1.1-4.1 4.1-1.1M4.2 13.5l4.1 1.1-1.1 4.1m9.6-13.4-1.1 4.1 4.1 1.1"/>',
+  pierogi:
+    '<path d="M2 15C5 5 16 3 22 12q0 6-8 7T2 15Z"/><path d="m5 11 2 2m1-5 2 2m2-4 1 3m3-3 1 3m3-1-1 3"/>',
+  ducks:
+    '<path d="M3 13q3 3 7 0-1-4 3-5-1-4 3-5 5-1 5 4l2 1-3 2q1 4-2 7-9 8-15-4Z"/><circle cx="18" cy="6" r=".65" fill="currentColor"/><path d="M7 15q3 3 7 0"/>',
+  plow: '<path d="M3 15V9h8l2 4h3v4h-2M6 9V5h5l2 7M16 15l3 2m1-5-2 6 4 2"/><circle cx="5.5" cy="17" r="2.5"/><circle cx="12" cy="17" r="2"/>',
+  book: '<path d="M5 3h13a1 1 0 0 1 1 1v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 1-2zm0 14h14M8 7h7m-7 4h5"/>',
   muted: '<path d="M10.5 5 5.8 9H3v6h2.8l4.7 4zM16 9l6 6m0-6-6 6"/>',
   volume: '<path d="M10.5 5 5.8 9H3v6h2.8l4.7 4zM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
   camera:

@@ -1,4 +1,10 @@
-export async function savePostcard(globe: HTMLCanvasElement, quote: string, shakes: number) {
+export async function savePostcard(
+  globe: HTMLCanvasElement,
+  quote: string,
+  shakes: number,
+  forecast: string,
+  stamps: string[],
+) {
   const card = document.createElement('canvas');
   card.width = 1600;
   card.height = 1000;
@@ -45,7 +51,19 @@ export async function savePostcard(globe: HTMLCanvasElement, quote: string, shak
   ctx.fillText('Kudowa-', 92, 440);
   ctx.fillText('Zdrój', 92, 583);
   ctx.font = '500 23px "DM Sans", sans-serif';
-  ctx.fillText('Park Zdrojowy · December 2026', 100, 726);
+  ctx.fillText('Park Zdrojowy · December 2026', 100, 690);
+  ctx.font = '500 19px "IBM Plex Mono", monospace';
+  ctx.fillStyle = '#efc28a';
+  ctx.fillText(
+    'FORECAST / ' + ({ ducks: 'RUBBER DUCKS', pierogi: 'PIEROGI', snow: 'SNOW' }[forecast] ?? 'SNOW'),
+    100,
+    736,
+  );
+  if (stamps.length) {
+    ctx.fillStyle = '#eee6cb';
+    ctx.font = 'italic 22px "DM Serif Text", Georgia';
+    ctx.fillText(stamps.join('  ·  '), 100, 776, 640);
+  }
   ctx.drawImage(globe, 717, 51, 775, 775);
   ctx.fillStyle = '#4f6857';
   ctx.font = '500 17px "IBM Plex Mono", monospace';

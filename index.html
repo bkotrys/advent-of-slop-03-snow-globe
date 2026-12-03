@@ -7,13 +7,13 @@
     <title>Snowpost — Kudowa-Zdrój Snow Globe</title>
     <meta
       name="description"
-      content="Shake a souvenir snow globe from Kudowa-Zdrój. The park caretaker just cleared that path."
+      content="Order a pierogi blizzard, start a rubber duck parade and dispatch a goose with a snowplow in Kudowa-Zdrój."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Greetings from Kudowa-Zdrój · Snowpost" />
     <meta
       property="og:description"
-      content="A little Polish spa town in a snow globe. Its caretaker would appreciate a gentle shake."
+      content="Today’s forecast in Park Zdrojowy: light snow with a chance of dumplings. The goose is on call."
     />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
@@ -48,11 +48,32 @@
               <div class="location"><i data-icon="pin"></i> Lower Silesia, Poland</div>
               <p class="greeting">Greetings from</p>
               <h1 id="destination">Kudowa-<br />Zdrój</h1>
-              <p class="premise">
-                One little spa town. One freshly shoveled path.<br />One very patient man.
-              </p>
-              <button class="shake" id="shake"><i data-icon="shake"></i> Shake the globe</button>
-              <p class="drag-tip"><i data-icon="hand"></i> or grab and drag it</p>
+              <p class="premise">The forecast is yours. The cleanup is his.</p>
+              <fieldset class="forecast">
+                <legend>What’s falling?</legend>
+                <label
+                  ><input type="radio" name="forecast" value="snow" checked /><span
+                    ><i data-icon="snow"></i>Snow</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="forecast" value="pierogi" /><span
+                    ><i data-icon="pierogi"></i>Pierogi</span
+                  ></label
+                >
+                <label
+                  ><input type="radio" name="forecast" value="ducks" /><span
+                    ><i data-icon="ducks"></i>Rubber ducks</span
+                  ></label
+                >
+              </fieldset>
+              <div class="actions">
+                <button class="shake" id="shake"><i data-icon="shake"></i>Shake the globe</button>
+                <button class="dispatch" id="goose">
+                  <i data-icon="plow"></i><span>Call the goose</span>
+                </button>
+              </div>
+              <p class="drag-tip"><i data-icon="hand"></i> Tap to aim a drop · drag to shake</p>
             </div>
             <div class="display">
               <div class="postmark" aria-hidden="true">
@@ -76,7 +97,9 @@
               </div>
               <canvas
                 id="globe"
-                aria-label="Interactive snow globe of Kudowa-Zdrój. Drag to tilt or use the Shake the globe button."
+                tabindex="0"
+                role="button"
+                aria-label="Drop the selected weather in the globe. Use the left and right arrows to aim, then Enter or Space to drop."
               ></canvas>
             </div>
           </div>
@@ -91,6 +114,21 @@
           </div>
           <div class="counter"><span class="label">Shakes</span><output id="count">00</output></div>
         </section>
+        <details class="incident-book">
+          <summary>
+            <span class="book-heading"><i data-icon="book"></i> Incident book</span
+            ><span id="book-count">0 / 3 stamps</span><span class="chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <ul>
+            <li data-stamp="hat"><b>Chef’s hat</b><span>Land a pieróg on the caretaker’s cap.</span></li>
+            <li data-stamp="parade">
+              <b>Duck marshal</b><span>Get three ducks to follow the plow in one pass.</span>
+            </li>
+            <li data-stamp="lunch">
+              <b>Meals on wheels</b><span>Have the goose collect five pierogi in one pass.</span>
+            </li>
+          </ul>
+        </details>
       </main>
       <footer>
         <span class="park"><i data-icon="pine"></i> Park Zdrojowy · Kudowa-Zdrój</span>

@@ -590,3 +590,220 @@ footer {
     padding: 12px 0;
   }
 }
+
+.forecast {
+  border: 0;
+  padding: 0;
+  margin: 0 0 15px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.forecast legend {
+  font: 500 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+  color: #d9dcc5;
+  margin-bottom: 8px;
+}
+.forecast label {
+  position: relative;
+  cursor: pointer;
+}
+.forecast input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.forecast label span {
+  border: 1px solid #cddabe70;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: #f7f3e1;
+  font: 700 13px var(--sans);
+}
+.forecast input:checked + span {
+  background: #e8eee0;
+  color: #23463b;
+  border-color: #e8eee0;
+  box-shadow: inset 0 -2px #a7baa2;
+}
+.forecast label:hover span,
+.dispatch:hover {
+  border-color: #e9e9cd;
+}
+.forecast input:focus-visible + span,
+#globe:focus-visible {
+  outline: 3px solid #f2bc76;
+  outline-offset: 3px;
+}
+.actions {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions button {
+  font-size: 14px;
+  padding: 10px 13px;
+  min-height: 44px;
+}
+.dispatch {
+  border: 1px solid #f0c48c9c;
+  border-radius: 6px;
+  color: #f6d1a3;
+  background: #294e4280;
+}
+.dispatch[aria-label='Honk the horn'] {
+  background: #e9b664;
+  color: #283e34;
+}
+.incident-book {
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.incident-book summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: #425f50;
+  padding: 4px 8px;
+}
+.incident-book summary::-webkit-details-marker {
+  display: none;
+}
+.book-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 14px;
+}
+#book-count {
+  margin-left: auto;
+  font: 500 10px var(--mono);
+}
+.chevron {
+  font: 18px var(--sans);
+  transition: transform 0.18s;
+}
+.incident-book[open] .chevron {
+  transform: rotate(180deg);
+}
+.incident-book ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 5px 8px 14px;
+  list-style: none;
+}
+.incident-book li {
+  background: #ece8da;
+  padding: 10px 13px;
+  border-radius: 5px;
+  border: 1px dashed #b3b5a4;
+}
+.incident-book li b {
+  display: block;
+  font: 18px var(--serif);
+  margin-bottom: 2px;
+}
+.incident-book li span {
+  font: 13px var(--sans);
+}
+.incident-book li.earned {
+  background: #dfebd9;
+  border: 1px solid #849e7b;
+}
+.earned b::before {
+  content: '✓ ';
+  color: #3f7641;
+}
+@media (max-width: 850px) and (min-width: 651px) {
+  .postcard {
+    grid-template-columns: 49% 51%;
+  }
+  .copy {
+    padding-left: 17px;
+  }
+  .forecast label span {
+    padding: 8px;
+  }
+  .actions button {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 650px) {
+  .forecast {
+    order: 5;
+    align-self: center;
+    margin: 0 0 12px;
+  }
+  .forecast legend {
+    text-align: center;
+  }
+  .forecast label span {
+    min-height: 39px;
+  }
+  .actions {
+    order: 6;
+    justify-content: center;
+  }
+  .actions button {
+    padding: 9px 11px;
+  }
+  .drag-tip {
+    order: 7;
+  }
+  .incident-book ul {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .incident-book li b {
+    font-size: 16px;
+  }
+  .incident-book {
+    margin-top: 10px;
+  }
+  .premise {
+    margin-top: 0;
+  }
+  .worker-report {
+    flex: 1;
+  }
+}
+.plow-thumb {
+  width: 34px;
+  height: 27px;
+  object-fit: contain;
+}
+.dispatch {
+  gap: 6px;
+}
+@media (max-width: 360px) {
+  .actions button {
+    font-size: 12px;
+    padding: 8px 9px;
+  }
+  .forecast label span {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .drag-tip {
+    font-size: 9px;
+  }
+}
+.actions .shake {
+  order: 0;
+}

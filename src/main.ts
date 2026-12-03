@@ -5,6 +5,8 @@ import { icon } from './icons';
 import { printPaper } from './paper';
 import { savePostcard } from './postcard';
 import globeUrl from './assets/kudowa-globe.webp';
+import { stampNames, type Stamp, type Forecast } from './park';
+import plowUrl from './assets/goose-plow.webp';
 import workerUrl from './assets/caretaker.webp';
 
 function byId<T extends HTMLElement>(id: string) {
@@ -18,6 +20,30 @@ const quote = byId('quote');
 const count = byId('count');
 const soundButton = byId<HTMLButtonElement>('sound');
 const shakeButton = byId<HTMLButtonElement>('shake');
+const gooseButton = byId<HTMLButtonElement>('goose');
+const bookCount = byId('book-count');
+const stamps = new Set<Stamp>();
+const storageKey = 'snowpost.kudowa.incidents.v1';
+try {
+  const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if (Array.isArray(stored))
+    for (const key of Object.keys(stampNames) as Stamp[]) if (stored.includes(key)) stamps.add(key);
+} catch {
+  /* The incident book also works in memory. */
+}
+function updateBook() {
+  for (const row of document.querySelectorAll<HTMLElement>('[data-stamp]')) {
+    row.classList.toggle('earned', stamps.has(row.dataset.stamp as Stamp));
+    row
+      .querySelector('b')!
+      .setAttribute(
+        'aria-label',
+        row.textContent!.trim() + (row.classList.contains('earned') ? ' — earned' : ' — unearned'),
+      );
+  }
+  bookCount.textContent = stamps.size + ' / 3 stamps';
+}
+updateBook();
 const saveButton = byId<HTMLButtonElement>('save');
 const notice = byId('notice');
 const say = (text: string) => {
@@ -76,6 +102,49 @@ soundButton.addEventListener('click', async () => {
   if (soundOn) chime(false);
 });
 
+let toastTimer = 0;
+function toast(text: string) {
+  notice.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (notice.textContent = ''), 3600);
+}
+function award(stamp: Stamp) {
+  if (stamps.has(stamp)) return false;
+  stamps.add(stamp);
+  updateBook();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify([...stamps]));
+  } catch {
+    /* private storage */
+  }
+  toast('Stamped: ' + stampNames[stamp] + ' · ' + stamps.size + '/3');
+  return true;
+}
+
+function honk() {
+  if (!soundOn || !audio || audio.state !== 'running') return;
+  const now = audio.currentTime;
+  const horn = audio.createOscillator(),
+    filter = audio.createBiquadFilter(),
+    level = audio.createGain();
+  horn.type = 'sawtooth';
+  horn.frequency.setValueAtTime(340, now);
+  horn.frequency.exponentialRampToValueAtTime(210, now + 0.2);
+  filter.type = 'bandpass';
+  filter.frequency.value = 920;
+  filter.Q.value = 1.3;
+  level.gain.setValueAtTime(0.001, now);
+  level.gain.exponentialRampToValueAtTime(0.12, now + 0.025);
+  level.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+  horn.connect(filter).connect(level).connect(audio.destination);
+  horn.start(now);
+  horn.stop(now + 0.26);
+  horn.onended = () => {
+    horn.disconnect();
+    filter.disconnect();
+    level.disconnect();
+  };
+}
 async function loadImage(url: string) {
   const img = new Image();
   img.src = url;
@@ -83,13 +152,53 @@ async function loadImage(url: string) {
   return img;
 }
 async function start() {
-  shakeButton.disabled = saveButton.disabled = true;
-  const [globe, worker] = await Promise.all([loadImage(globeUrl), loadImage(workerUrl)]);
+  shakeButton.disabled = saveButton.disabled = gooseButton.disabled = true;
+  const [globe, worker, plow] = await Promise.all([
+    loadImage(globeUrl),
+    loadImage(workerUrl),
+    loadImage(plowUrl),
+  ]);
   const portrait = byId<HTMLCanvasElement>('portrait');
   const portraitCtx = portrait.getContext('2d')!;
   const faceSize = worker.naturalWidth * 0.78;
   portraitCtx.drawImage(worker, worker.naturalWidth * 0.02, 0, faceSize, faceSize, 0, 4, 140, 140);
-  const scene = new SnowGlobe(canvas, globe, worker, say);
+  const plowThumb = new Image();
+  plowThumb.src = plowUrl;
+  plowThumb.alt = '';
+  plowThumb.className = 'plow-thumb';
+  gooseButton.querySelector('i')!.replaceWith(plowThumb);
+  const scene = new SnowGlobe(canvas, globe, worker, say, plow, award, (busy) => {
+    gooseButton.querySelector('span')!.textContent = busy ? 'Honk!' : 'Call the goose';
+    gooseButton.setAttribute('aria-label', busy ? 'Honk the horn' : 'Call the goose');
+  });
+  const forecasts = document.querySelectorAll<HTMLInputElement>('input[name="forecast"]');
+  for (const option of forecasts) {
+    option.addEventListener('change', () => {
+      if (option.checked) scene.park.setForecast(option.value as Forecast);
+    });
+    if (option.checked) scene.park.setForecast(option.value as Forecast);
+  }
+  gooseButton.addEventListener('click', () => {
+    scene.park.dispatch();
+    honk();
+  });
+  canvas.addEventListener('focus', () => {
+    if (canvas.matches(':focus-visible')) scene.keyboardAim(0);
+  });
+  canvas.addEventListener('blur', () => scene.hideAim());
+  canvas.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      scene.keyboardAim(event.key === 'ArrowLeft' ? -24 : 24);
+    }
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) {
+        scene.dropAtAim();
+        chime(false);
+      }
+    }
+  });
   function shake(weather: Weather, direction = 1) {
     scene.shake(weather, direction);
     count.textContent = String(++shakes).padStart(2, '0');
@@ -109,6 +218,7 @@ async function start() {
     | undefined;
   canvas.addEventListener('pointerdown', (event) => {
     if (drag || event.button !== 0) return;
+    scene.hideAim();
     canvas.setPointerCapture(event.pointerId);
     drag = {
       id: event.pointerId,
@@ -135,7 +245,11 @@ async function start() {
     const { distance, start, direction } = drag;
     const duration = Math.max(1, performance.now() - start);
     const strong = distance > canvas.clientWidth * 0.45 || (distance > 35 && distance / duration > 0.65);
-    shake(strong ? 'storm' : 'dusting', direction);
+    if (distance < 7) {
+      const hit = scene.dropAt(event.clientX, event.clientY);
+      if (hit === 'goose') honk();
+      else if (hit === 'drop') chime(false);
+    } else shake(strong ? 'storm' : 'dusting', direction);
     drag = undefined;
     scene.setTilt(0);
   });
@@ -143,22 +257,25 @@ async function start() {
     drag = undefined;
     scene.setTilt(0);
   });
-  let toastTimer = 0;
   saveButton.addEventListener('click', async () => {
     saveButton.disabled = true;
     try {
       await document.fonts.ready;
-      await savePostcard(canvas, quote.textContent ?? '', shakes);
-      notice.textContent = 'Postcard ready to keep.';
+      await savePostcard(
+        canvas,
+        quote.textContent ?? '',
+        shakes,
+        scene.park.forecast,
+        [...stamps].map((key) => stampNames[key]),
+      );
+      toast('Postcard ready to keep.');
     } catch {
-      notice.textContent = 'Couldn’t save the postcard. Please try again.';
+      toast('Couldn’t save the postcard. Please try again.');
     } finally {
       saveButton.disabled = false;
-      clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => (notice.textContent = ''), 3200);
     }
   });
-  shakeButton.disabled = saveButton.disabled = false;
+  shakeButton.disabled = saveButton.disabled = gooseButton.disabled = false;
 }
 void start().catch(() => {
   notice.textContent = 'The globe couldn’t load. Refresh to try again.';

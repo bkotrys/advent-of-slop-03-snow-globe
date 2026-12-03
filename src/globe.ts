@@ -1,3 +1,4 @@
+import { Park, type Stamp } from './park';
 type Pose = 'ready' | 'sweeping' | 'buried' | 'leaving' | 'coffee' | 'returning';
 type Flake = {
   x: number;
@@ -17,6 +18,10 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export class SnowGlobe {
+  readonly park: Park;
+  private quietUntil = 0;
+  private aim = 477;
+  private aiming = false;
   private ctx: CanvasRenderingContext2D;
   private flakes: Flake[] = [];
   private pose: Pose = 'ready';
@@ -36,8 +41,21 @@ export class SnowGlobe {
     private globe: HTMLImageElement,
     private worker: HTMLImageElement,
     private say: (words: string) => void,
+    plow: HTMLImageElement,
+    award: (stamp: Stamp) => boolean,
+    onDuty: (busy: boolean) => void,
   ) {
     this.ctx = canvas.getContext('2d')!;
+    this.park = new Park(
+      plow,
+      (words) => {
+        this.say(words);
+        this.quietUntil = performance.now() + 4400;
+        this.nextBreak = performance.now() + 24000;
+      },
+      award,
+      onDuty,
+    );
     new ResizeObserver(() => {
       const size = Math.round(
         Math.min(canvas.clientWidth, canvas.clientHeight) * Math.min(devicePixelRatio, 2),
@@ -55,6 +73,40 @@ export class SnowGlobe {
     this.frame = requestAnimationFrame(this.tick);
   }
 
+  keyboardAim(delta: number) {
+    this.aiming = true;
+    this.aim = clamp(this.aim + delta, 200, 800);
+  }
+  hideAim() {
+    this.aiming = false;
+  }
+  dropAtAim() {
+    this.park.drop(this.aim, 510);
+  }
+  dropAt(clientX: number, clientY: number) {
+    const box = this.canvas.getBoundingClientRect();
+    const size = Math.min(box.width, box.height);
+    const screenX = ((clientX - box.left - (box.width - size) / 2) * 1000) / size;
+    const screenY = ((clientY - box.top - (box.height - size) / 2) * 1000) / size;
+    // Undo the same transforms used to draw the tilted miniature.
+    const angle = (-this.angle * Math.PI) / 180,
+      dx = screenX - 500,
+      dy = screenY - 890;
+    const x = (500 + dx * Math.cos(angle) - dy * Math.sin(angle) - 68) / 0.864;
+    const y = (890 + dx * Math.sin(angle) + dy * Math.cos(angle) - 52) / 0.864;
+    if (((x - 500) / 395) ** 2 + ((y - 405) / 400) ** 2 > 1 || y > 685) return false;
+    if (this.park.touchedPlow(x, y)) {
+      this.park.dispatch();
+      return 'goose';
+    }
+    this.park.drop(x, y);
+    return 'drop';
+  }
+
+  private routine(words: string) {
+    if (performance.now() > this.quietUntil && !this.park.driving) this.say(words);
+  }
+
   setTilt(distance: number) {
     this.tilt = clamp(distance * 0.065, -10, 10);
   }
@@ -65,7 +117,8 @@ export class SnowGlobe {
     this.nextBreak = now + 24000;
     this.kick = strong ? 1 : 0.36;
     this.wind = direction || 1;
-    const quantity = this.motion.matches ? 18 : strong ? 195 : 45;
+    this.park.storm(strong);
+    const quantity = this.park.forecast !== 'snow' ? 8 : this.motion.matches ? 18 : strong ? 195 : 45;
     for (let i = 0; i < quantity; i++) {
       this.flakes.push({
         x: rand(220, 810),
@@ -80,13 +133,25 @@ export class SnowGlobe {
     }
     if (this.flakes.length > 650) this.flakes.splice(0, this.flakes.length - 650);
     if (this.pose === 'leaving' || this.pose === 'coffee') {
-      this.say('You know where the shovel is.');
+      this.say(
+        this.park.forecast === 'ducks'
+          ? 'Tell the ducks I’m on my break.'
+          : 'You know where the shovel is.',
+      );
       return;
     }
     if (strong) this.grievances++;
     if (this.grievances >= 3) {
       this.setPose('leaving', now);
       this.say('Your turn. I’m going for coffee.');
+    } else if (this.park.forecast !== 'snow') {
+      this.setPose('sweeping', now);
+      this.quietUntil = now + 4300;
+      this.say(
+        this.park.forecast === 'ducks'
+          ? 'I clear the paths. I do not run a crèche.'
+          : 'We ordered grit. Who signed for the pierogi?',
+      );
     } else if (strong) {
       this.setPose('buried', now);
       this.say(this.grievances === 1 ? 'I JUST shoveled that.' : 'That was the clean bit.');
@@ -110,24 +175,28 @@ export class SnowGlobe {
     const elapsed = (now - this.poseAt) / 1000;
     if (this.pose === 'buried' && elapsed > 2.7) {
       this.setPose('sweeping', now);
-      this.say('Found my shovel. Has anyone seen the path?');
+      this.routine('Found my shovel. Has anyone seen the path?');
     } else if (this.pose === 'sweeping' && elapsed > 2.8) {
       this.setPose('ready', now);
-      this.say('There. All clear. Again.');
+      this.routine(this.park.messy ? 'I’ll need a bigger shovel.' : 'There. All clear. Again.');
     } else if (this.pose === 'ready' && now > this.nextBreak) {
       this.setPose('leaving', now);
-      this.say('A clear path. I’ve earned a coffee.');
+      this.routine(
+        this.park.messy
+          ? 'I am leaving this with the night shift.'
+          : 'A clear path. I’ve earned a coffee.',
+      );
     } else if (this.pose === 'leaving' && elapsed > 2.1) {
       this.setPose('coffee', now);
-      this.say('Five minutes. My coffee’s still hot.');
+      this.routine('Five minutes. My coffee’s still hot.');
     } else if (this.pose === 'coffee' && elapsed > 9) {
       this.setPose('returning', now);
       this.grievances = 0;
-      this.say('Right then. How bad is it?');
+      this.routine('Right then. How bad is it?');
     } else if (this.pose === 'returning' && elapsed > 2.1) {
       this.setPose('ready', now);
       this.nextBreak = now + 45000;
-      this.say('Freshly shoveled. Let’s enjoy the view.');
+      this.routine('Freshly shoveled. Let’s enjoy the view.');
     }
     for (const f of this.flakes) {
       f.age += dt;
@@ -142,6 +211,7 @@ export class SnowGlobe {
       }
     }
     this.flakes = this.flakes.filter((f) => f.age < f.life && f.y < 690);
+    this.park.update(dt, this.pose === 'ready' || this.pose === 'sweeping', this.motion.matches);
     this.kick *= Math.exp(-dt * 3.1);
     const shakeAngle = this.kick * 10 * Math.sin(now * 0.037) * this.wind;
     this.angle +=
@@ -194,6 +264,21 @@ export class SnowGlobe {
       ctx.arc(f.x, f.y, f.size, 0, TAU);
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    this.park.draw(ctx, this.motion.matches);
+    if (this.aiming) {
+      ctx.strokeStyle = '#fff4c6';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(this.aim, 350);
+      ctx.lineTo(this.aim, 560);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(this.aim, 510, 15, 0, TAU);
+      ctx.stroke();
+    }
     ctx.restore();
     ctx.restore();
   }
@@ -224,11 +309,12 @@ export class SnowGlobe {
     ctx.fill();
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x - workerWidth, ground - workerHeight - 15, workerWidth * 2, workerHeight + 17);
+    ctx.rect(x - workerWidth, ground - workerHeight - 45, workerWidth * 2, workerHeight + 47);
     ctx.clip();
     ctx.translate(x, ground + buried * 90 - Math.abs(step) * 2);
     ctx.rotate(((step * 2 + sweep * 3) * Math.PI) / 180);
     ctx.drawImage(this.worker, -workerWidth / 2, -workerHeight, workerWidth, workerHeight);
+    this.park.drawHat(ctx, workerHeight);
     ctx.restore();
     ctx.restore();
     if (buried > 0) {
