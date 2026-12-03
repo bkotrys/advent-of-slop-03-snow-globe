@@ -3,20 +3,99 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <meta name="theme-color" content="#194a40" />
+    <title>Snowpost — Kudowa-Zdrój Snow Globe</title>
+    <meta
+      name="description"
+      content="Shake a souvenir snow globe from Kudowa-Zdrój. The park caretaker just cleared that path."
+    />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Greetings from Kudowa-Zdrój · Snowpost" />
+    <meta
+      property="og:description"
+      content="A little Polish spa town in a snow globe. Its caretaker would appreciate a gentle shake."
+    />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='9' fill='%23194a40'/%3E%3Ctext x='24' y='35' text-anchor='middle' font-size='34' fill='ivory'%3E❄%3C/text%3E%3C/svg%3E"
+    />
     <script type="module" src="./src/badge.ts"></script>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
-    <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
-    <advent-badge day="3" name="Snow globe"></advent-badge>
-    <main id="app"></main>
+    <div class="sheet">
+      <header class="masthead">
+        <div class="brand">
+          <span class="brand-stamp" aria-hidden="true"><i data-icon="snow"></i></span>Snowpost
+        </div>
+        <advent-badge day="3" name="Snow globe"></advent-badge>
+        <div class="tools">
+          <button id="sound" aria-pressed="false" aria-label="Enable sound">
+            <i data-icon="muted"></i><span>Sound off</span>
+          </button>
+          <span class="divider" aria-hidden="true"></span>
+          <button id="save"><i data-icon="camera"></i><span>Save postcard</span></button>
+        </div>
+      </header>
+      <main>
+        <section class="airmail" aria-labelledby="destination">
+          <div class="postcard">
+            <canvas class="paper-art" aria-hidden="true"></canvas>
+            <div class="copy">
+              <div class="location"><i data-icon="pin"></i> Lower Silesia, Poland</div>
+              <p class="greeting">Greetings from</p>
+              <h1 id="destination">Kudowa-<br />Zdrój</h1>
+              <p class="premise">
+                One little spa town. One freshly shoveled path.<br />One very patient man.
+              </p>
+              <button class="shake" id="shake"><i data-icon="shake"></i> Shake the globe</button>
+              <p class="drag-tip"><i data-icon="hand"></i> or grab and drag it</p>
+            </div>
+            <div class="display">
+              <div class="postmark" aria-hidden="true">
+                <svg viewBox="0 0 160 94" fill="none">
+                  <g stroke="currentColor" stroke-width="1.3">
+                    <circle cx="108" cy="45" r="40" />
+                    <circle cx="108" cy="45" r="35" />
+                    <path
+                      d="M0 39q12-6 24 0t24 0t24 0 M0 46q12-6 24 0t24 0t24 0 M0 53q12-6 24 0t24 0t24 0"
+                    />
+                  </g>
+                  <defs><path id="arc" d="M77 47a31 31 0 0 1 62 0" /></defs>
+                  <text font-size="10" letter-spacing="1.15">
+                    <textPath href="#arc" startOffset="50%" text-anchor="middle">KUDOWA-ZDRÓJ</textPath>
+                  </text>
+                  <text x="108" y="47" text-anchor="middle" font-size="10">03 XII 2026</text>
+                  <text x="108" y="63" text-anchor="middle" font-size="8" letter-spacing="1.5">
+                    POLSKA
+                  </text>
+                </svg>
+              </div>
+              <canvas
+                id="globe"
+                aria-label="Interactive snow globe of Kudowa-Zdrój. Drag to tilt or use the Shake the globe button."
+              ></canvas>
+            </div>
+          </div>
+        </section>
+        <section class="report" aria-label="Park caretaker and shake count">
+          <div class="portrait">
+            <canvas id="portrait" width="140" height="140" aria-hidden="true"></canvas>
+          </div>
+          <div class="worker-report">
+            <div class="label"><span class="on-duty"></span> Park caretaker</div>
+            <p id="quote" aria-live="polite">“I just shoveled that.”</p>
+          </div>
+          <div class="counter"><span class="label">Shakes</span><output id="count">00</output></div>
+        </section>
+      </main>
+      <footer>
+        <span class="park"><i data-icon="pine"></i> Park Zdrojowy · Kudowa-Zdrój</span>
+      </footer>
+      <div id="notice" role="status"></div>
+    </div>
   </body>
 </html>
